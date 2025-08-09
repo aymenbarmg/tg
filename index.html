@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>إدارة المباريات</title>
+</head>
+<body>
+
+<h2>إضافة مباراة</h2>
+<form id="matchForm">
+  <input type="text" id="team1" placeholder="الفريق الأول" required>
+  <input type="text" id="team2" placeholder="الفريق الثاني" required>
+  <input type="datetime-local" id="matchDate" required>
+  <button type="submit">إضافة</button>
+</form>
+
+<h2>قائمة المباريات</h2>
+<ul id="matchesList"></ul>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+  import { 
+    getDatabase, ref, set, get, push, onValue, remove 
+  } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
+
+  // إعداد Firebase
+  const firebaseConfig = {
+    apiKey: "AIzaSyAkvx2qfs1vP9tpyChZJYsttT2OLFSqolg",
+    authDomain: "alaniaq-98474.firebaseapp.com",
+    databaseURL: "https://alaniaq-98474-default-rtdb.firebaseio.com",
+    projectId: "alaniaq-98474",
+    storageBucket: "alaniaq-98474.firebasestorage.app",
+    messagingSenderId: "849600693135",
+    appId: "1:849600693135:web:eb039d0c74adcd3a9541fa"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+
+  const matchForm = document.getElementById("matchForm");
+  const matchesList = document.getElementById("matchesList");
+
+  // إضافة مباراة
+  matchForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const team1 = document.getElementById("team1").value;
+    const team2 = document.getElementById("team2").value;
+    const matchDate = document.getElementById("matchDate").value;
+
+    const newMatchRef = push(ref(db, "matches"));
+    set(newMatchRef, {
+      team1,
+      team2,
+      matchDate
+    });
+
+    matchForm.reset();
+  });
+
+  // عرض المباريات مباشرة من Firebase
+  onValue(ref(db, "matches"), (snapshot) => {
+    matchesList.innerHTML = "";
+    const data = snapshot.val();
+    if (data) {
+      Object.keys(data).forEach((id) => {
+        const match = data[id];
+        const li = document.createElement("li");
+        li.textContent = `${match.team1} VS ${match.team2} - ${match.matchDate}`;
+        
+        // زر حذف
+        const delBtn = document.createElement("button");
+        delBtn.textContent = "حذف";
+        delBtn.onclick = () => {
+          remove(ref(db, `matches/${id}`));
+        };
+
+        li.appendChild(delBtn);
+        matchesList.appendChild(li);
+      });
+    }
+  });
+</script>
+
+</body>
+</html>
